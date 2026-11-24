@@ -1,0 +1,18 @@
+[project]
+name = "SAI"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "mvkislyakov",email = "mvkislyakov@avito.ru"}
+]
+requires-python = ">=3.14"
+dependencies = [
+    "requests (>=2.34.2,<3.0.0)",
+    "alembic (>=1.20.1,<2.0.0)",
+    "sqlalchemy (>=2.1.9,<3.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
