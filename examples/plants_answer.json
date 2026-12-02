@@ -1,0 +1,74 @@
+{
+  "metadata": {
+    "domain_name": "Уход за растениями",
+    "domain_description": "Демонстрационные знания для проверки приложения",
+    "author": "Учебный пример",
+    "document_date": "2026-12-02"
+  },
+  "variables": [
+    {
+      "id": "soil_moist",
+      "name": "Почва влажная",
+      "type": "boolean"
+    },
+    {
+      "id": "watering_recommended",
+      "name": "Рекомендован полив",
+      "type": "boolean"
+    },
+    {
+      "id": "watering_scheduled",
+      "name": "Полив запланирован",
+      "type": "boolean"
+    }
+  ],
+  "facts": [
+    {
+      "variable": "soil_moist",
+      "value": false,
+      "context_key": "Пример",
+      "observed_at": null
+    }
+  ],
+  "rules": [
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "soil_moist",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "watering_recommended",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если почва не влажная, рекомендуется полив."
+    },
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "watering_recommended",
+            "value": true
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "watering_scheduled",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если рекомендован полив, полив включается в план."
+    }
+  ],
+  "unprocessed_fragments": []
+}

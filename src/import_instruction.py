@@ -14,6 +14,7 @@ from src.repository.domain_repository import get_or_create_domain
 from src.repository.knowledge_repository import get_or_create_agent, save_facts, save_rules
 from src.repository.source_repository import create_source
 from src.repository.variables_repository import save_variables
+from src.services.validation import validate_answer
 
 
 def import_instruction(
@@ -40,8 +41,7 @@ def import_instruction(
         knowledge = extractor(text)
     else:
         knowledge = json.loads(json_answer) if isinstance(json_answer, str) else json_answer
-    if not isinstance(knowledge, dict):
-        raise ValueError("Ответ должен быть JSON-объектом")
+    validate_answer(knowledge, text)
     for key in ("variables", "facts", "rules"):
         if not isinstance(knowledge.get(key), list):
             raise ValueError(f"Ответ должен содержать массив {key}")

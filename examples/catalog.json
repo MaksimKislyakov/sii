@@ -1,0 +1,66 @@
+[
+  {
+    "id": "computer_power",
+    "name": "Диагностика компьютеров · Специалист по питанию",
+    "agent_name": "Специалист по питанию",
+    "chat_inputs": {
+      "компьютер не реагирует на кнопку": {
+        "computer_responds": false
+      },
+      "индикаторы не горят": {
+        "indicators_on": false
+      },
+      "розетка исправна": {
+        "socket_ok": true
+      },
+      "кабель питания подключён": {
+        "power_cable_connected": true
+      }
+    }
+  },
+  {
+    "id": "computer_display",
+    "name": "Диагностика компьютеров · Специалист по изображению",
+    "agent_name": "Специалист по изображению",
+    "chat_inputs": {
+      "монитор включён": {
+        "monitor_on": true
+      },
+      "изображения нет": {
+        "image_present": false
+      },
+      "компьютер выключен": {
+        "computer_on": false
+      },
+      "видеокабель отсоединён": {
+        "video_cable_connected": false
+      }
+    }
+  },
+  {
+    "id": "plants",
+    "name": "Уход за растениями · Садовод",
+    "agent_name": "Садовод",
+    "chat_inputs": {
+      "почва сухая": {
+        "soil_moist": false
+      },
+      "почва влажная": {
+        "soil_moist": true
+      }
+    }
+  },
+  {
+    "id": "construction",
+    "name": "Строительство и ремонт · Мастер отделки",
+    "agent_name": "Мастер отделки",
+    "chat_inputs": {
+      "поверхность сухая": {
+        "surface_dry": true
+      },
+      "поверхность очищена": {
+        "surface_clean": true
+      }
+    }
+  }
+]

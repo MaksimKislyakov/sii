@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "domain_name": "Строительство и ремонт",
+    "domain_description": "Демонстрационные знания для проверки приложения",
+    "author": "Учебный пример",
+    "document_date": "2026-12-02"
+  },
+  "variables": [
+    {
+      "id": "surface_dry",
+      "name": "Поверхность сухая",
+      "type": "boolean"
+    },
+    {
+      "id": "surface_clean",
+      "name": "Поверхность очищена",
+      "type": "boolean"
+    },
+    {
+      "id": "primer_recommended",
+      "name": "Рекомендовано грунтование",
+      "type": "boolean"
+    }
+  ],
+  "facts": [
+    {
+      "variable": "surface_dry",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "surface_clean",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    }
+  ],
+  "rules": [
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "surface_dry",
+            "value": true
+          },
+          {
+            "variable": "surface_clean",
+            "value": true
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "primer_recommended",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если поверхность сухая и очищена, рекомендуется грунтование."
+    }
+  ],
+  "unprocessed_fragments": []
+}

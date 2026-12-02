@@ -1,0 +1,119 @@
+{
+  "metadata": {
+    "domain_name": "Диагностика компьютеров",
+    "domain_description": "Демонстрационные знания для проверки приложения",
+    "author": "Учебный пример",
+    "document_date": "2026-12-02"
+  },
+  "variables": [
+    {
+      "id": "computer_responds",
+      "name": "Компьютер реагирует на кнопку включения",
+      "type": "boolean"
+    },
+    {
+      "id": "indicators_on",
+      "name": "Индикаторы горят",
+      "type": "boolean"
+    },
+    {
+      "id": "power_check_recommended",
+      "name": "Рекомендована проверка питания",
+      "type": "boolean"
+    },
+    {
+      "id": "socket_ok",
+      "name": "Розетка исправна",
+      "type": "boolean"
+    },
+    {
+      "id": "power_cable_connected",
+      "name": "Кабель питания подключён",
+      "type": "boolean"
+    },
+    {
+      "id": "psu_fault_possible",
+      "name": "Возможна неисправность блока питания",
+      "type": "boolean"
+    }
+  ],
+  "facts": [
+    {
+      "variable": "computer_responds",
+      "value": false,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "indicators_on",
+      "value": false,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "socket_ok",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "power_cable_connected",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    }
+  ],
+  "rules": [
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "computer_responds",
+            "value": false
+          },
+          {
+            "variable": "indicators_on",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "power_check_recommended",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если компьютер не реагирует на кнопку включения и индикаторы не горят, рекомендуется проверить питание."
+    },
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "power_check_recommended",
+            "value": true
+          },
+          {
+            "variable": "socket_ok",
+            "value": true
+          },
+          {
+            "variable": "power_cable_connected",
+            "value": true
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "psu_fault_possible",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если рекомендована проверка питания, розетка исправна и кабель питания подключён, возможна неисправность блока питания."
+    }
+  ],
+  "unprocessed_fragments": []
+}

@@ -1,0 +1,167 @@
+{
+  "metadata": {
+    "domain_name": "Диагностика компьютеров",
+    "domain_description": "Демонстрационные знания для проверки приложения",
+    "author": "Учебный пример",
+    "document_date": "2026-12-02"
+  },
+  "variables": [
+    {
+      "id": "monitor_on",
+      "name": "Монитор включён",
+      "type": "boolean"
+    },
+    {
+      "id": "image_present",
+      "name": "Изображение на мониторе есть",
+      "type": "boolean"
+    },
+    {
+      "id": "cable_connection_check_needed",
+      "name": "Нужна проверка подключения видеокабеля",
+      "type": "boolean"
+    },
+    {
+      "id": "video_cable_connected",
+      "name": "Видеокабель подключён к монитору",
+      "type": "boolean"
+    },
+    {
+      "id": "computer_on",
+      "name": "Компьютер включён",
+      "type": "boolean"
+    },
+    {
+      "id": "connect_video_cable_recommended",
+      "name": "Рекомендовано подключить видеокабель",
+      "type": "boolean"
+    },
+    {
+      "id": "psu_fault_possible",
+      "name": "Возможна неисправность блока питания",
+      "type": "boolean"
+    },
+    {
+      "id": "service_visit_recommended",
+      "name": "Рекомендовано обратиться в сервис",
+      "type": "boolean"
+    }
+  ],
+  "facts": [
+    {
+      "variable": "monitor_on",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "image_present",
+      "value": false,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "video_cable_connected",
+      "value": true,
+      "context_key": "Пример",
+      "observed_at": null
+    },
+    {
+      "variable": "video_cable_connected",
+      "value": false,
+      "context_key": "Пример",
+      "observed_at": null
+    }
+  ],
+  "rules": [
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "monitor_on",
+            "value": true
+          },
+          {
+            "variable": "image_present",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "cable_connection_check_needed",
+          "value": true
+        }
+      ],
+      "priority": 1,
+      "quote": "Если монитор включён, но изображения нет, нужно проверить подключение видеокабеля."
+    },
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "monitor_on",
+            "value": true
+          },
+          {
+            "variable": "image_present",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "cable_connection_check_needed",
+          "value": false
+        }
+      ],
+      "priority": 1,
+      "quote": "Если монитор включён, но изображения нет, проверять подключение видеокабеля не нужно."
+    },
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "computer_on",
+            "value": false
+          },
+          {
+            "variable": "video_cable_connected",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "connect_video_cable_recommended",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если компьютер выключен и видеокабель отсоединён от монитора, рекомендуется подключить видеокабель."
+    },
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "psu_fault_possible",
+            "value": true
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "service_visit_recommended",
+          "value": true
+        }
+      ],
+      "priority": 0,
+      "quote": "Если возможна неисправность блока питания, рекомендуется обратиться в сервис."
+    }
+  ],
+  "unprocessed_fragments": []
+}
