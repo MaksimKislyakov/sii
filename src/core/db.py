@@ -34,3 +34,6 @@ def create_db_engine(url: str | None = None):
 
 engine = create_db_engine()
 SessionFactory = sessionmaker(bind=engine)
+
+# Register persisted inference history in the shared metadata.
+from src.models import inference_runs_model

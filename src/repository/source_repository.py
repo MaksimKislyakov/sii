@@ -19,6 +19,7 @@ def create_source(
         file_date=datetime.fromtimestamp(file_path.stat().st_mtime),
         author=author,
         document_date=document_date,
+        content=file_path.read_text(encoding="utf-8-sig"),
     )
     session.add(source)
     session.flush()

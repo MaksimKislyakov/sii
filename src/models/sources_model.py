@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, Text
 from sqlalchemy.orm import mapped_column, Mapped
 from datetime import datetime, date
 
@@ -13,3 +13,4 @@ class SourcesModel(Base):
     file_date: Mapped[datetime] = mapped_column()
     author: Mapped[str | None] = mapped_column()
     document_date: Mapped[date | None] = mapped_column()
+    content: Mapped[str | None] = mapped_column(Text)
