@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "domain_name": "Уход за растениями",
+    "domain_description": "Условия полива растений",
+    "author": "Мария Орлова",
+    "document_date": "2026-05-14"
+  },
+  "variables": [
+    {
+      "id": "soil_moist",
+      "name": "Почва влажная",
+      "type": "boolean"
+    },
+    {
+      "id": "watering_recommended",
+      "name": "Рекомендован полив",
+      "type": "boolean"
+    }
+  ],
+  "facts": [
+    {
+      "variable": "soil_moist",
+      "value": false,
+      "author": "Олег Соколов",
+      "context_key": "Растение А",
+      "observed_at": "2026-05-15T09:00:00"
+    },
+    {
+      "variable": "soil_moist",
+      "value": true,
+      "author": "Олег Соколов",
+      "context_key": "Растение А",
+      "observed_at": "2026-05-15T09:00:00"
+    }
+  ],
+  "rules": [
+    {
+      "conditions": {
+        "operator": "and",
+        "items": [
+          {
+            "variable": "soil_moist",
+            "value": false
+          }
+        ]
+      },
+      "conclusions": [
+        {
+          "variable": "watering_recommended",
+          "value": true
+        }
+      ],
+      "quote": "Если почва сухая, рекомендуется полить растение."
+    }
+  ],
+  "unprocessed_fragments": []
+}

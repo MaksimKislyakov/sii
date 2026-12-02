@@ -5,6 +5,7 @@ from sqlalchemy import pool
 
 from alembic import context
 
+from src.core.config import get_database_url
 from src.models.base_model import Base
 from src.models.agents_model import AgentsModel
 from src.models.domains_model import DomainsModel
@@ -18,6 +19,7 @@ from src.models.variables_model import VariablesModel
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+config.set_main_option("sqlalchemy.url", get_database_url().replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -74,12 +76,21 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        # SQLite batch migrations recreate referenced tables.
+        if connection.dialect.name == "sqlite":
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
+            render_as_batch=connection.dialect.name == "sqlite",
         )
-
         with context.begin_transaction():
             context.run_migrations()
+        if connection.dialect.name == "sqlite":
+            violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+            if violations:
+                raise RuntimeError(f"Foreign key violations: {violations}")
 
 
 if context.is_offline_mode():

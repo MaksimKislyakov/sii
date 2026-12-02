@@ -11,5 +11,5 @@ class SourcesModel(Base):
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"))
     file_name: Mapped[str] = mapped_column()
     file_date: Mapped[datetime] = mapped_column()
-    author: Mapped[str] = mapped_column()
-    document_date: Mapped[date] = mapped_column()
+    author: Mapped[str | None] = mapped_column()
+    document_date: Mapped[date | None] = mapped_column()

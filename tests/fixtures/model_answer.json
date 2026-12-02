@@ -1,40 +1,3 @@
-import requests
-import json
-
-from src.data.system_promt import SYSTEM_PROMT
-
-instruction_text = open("src/data/instructions/instruction_computer.txt", "r", encoding="utf-8").read()
-system_promt = SYSTEM_PROMT
-
-
-def processing_instruction(instruction_text, system_promt):
-    payload = {
-        "model": "google/gemma-4-e4b",
-        "messages": [
-            {
-                "role": "system",
-                "content": system_promt
-            },            
-            {
-                "role": "user",
-                "content": instruction_text
-            },
-            
-        ],
-        "temperature": 0,
-    }
-
-    response = requests.post(
-        "http://localhost:1234/v1/chat/completions",
-        json=payload
-    )
-
-    response_json = response.json()
-
-    answer = response_json['choices'][0]['message']['content']
-    return answer
-
-answer = """
 {
   "variables": [
     {
@@ -325,8 +288,3 @@ answer = """
     }
   ]
 }
-"""
-
-json_answer = json.dumps(json.loads(answer), indent=2, ensure_ascii=False)
-
-print(json_answer)

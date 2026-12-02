@@ -8,8 +8,8 @@ class RulesModel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     agent_id: Mapped[int] = mapped_column(ForeignKey('agents.id'))
-    source_id: Mapped[int] = mapped_column(ForeignKey('sources.id'))
+    source_id: Mapped[int | None] = mapped_column(ForeignKey('sources.id'))
     quote: Mapped[str] = mapped_column(Text)
     condition_operator: Mapped[str] = mapped_column()
     priority: Mapped[int] = mapped_column()
-    author: Mapped[str] = mapped_column()
+    author: Mapped[str | None] = mapped_column()
