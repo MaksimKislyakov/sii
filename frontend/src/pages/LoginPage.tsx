@@ -42,7 +42,6 @@ export function LoginPage() {
         <button className="outline login-button" disabled={!name.trim()}>
           Войти
         </button>
-        <small>Учебный режим · выбор роли без пароля</small>
       </form>
     </main>
   );
