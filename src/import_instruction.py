@@ -9,11 +9,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from src.core.db import SessionFactory
 from src.models.agents_model import AgentsModel
 from src.models.domains_model import DomainsModel
-from src.processing_instruction import processing_instruction
+from src.processing_instruction import decode_model_answer
 from src.repository.domain_repository import get_or_create_domain
 from src.repository.knowledge_repository import get_or_create_agent, save_facts, save_rules
 from src.repository.source_repository import create_source
 from src.repository.variables_repository import save_variables
+from src.services.extraction import extract_validated_instruction
+from src.services.normalization import normalize_references
 from src.services.validation import validate_answer
 
 
@@ -26,7 +28,7 @@ def import_instruction(
     agent_name: str | None = None,
     json_answer: str | dict | None = None,
     session_factory=SessionFactory,
-    extractor=processing_instruction,
+    extractor=extract_validated_instruction,
 ) -> dict:
     """Обрабатывает текстовый файл и сохраняет знания одной транзакцией."""
     path = Path(file_path).expanduser().resolve()
@@ -40,7 +42,8 @@ def import_instruction(
     if json_answer is None:
         knowledge = extractor(text)
     else:
-        knowledge = json.loads(json_answer) if isinstance(json_answer, str) else json_answer
+        knowledge = decode_model_answer(json_answer)
+    knowledge = normalize_references(knowledge).answer
     validate_answer(knowledge, text)
     for key in ("variables", "facts", "rules"):
         if not isinstance(knowledge.get(key), list):
@@ -78,15 +81,16 @@ def import_instruction(
         if agent.domain_id != domain.id:
             raise ValueError("Агент принадлежит другой предметной области")
         source = create_source(session, path, domain.id, author, document_date)
-        variables = save_variables(
-            session, knowledge["variables"], domain.id, source.id, author
-        )
+        variables = save_variables(session, knowledge["variables"], domain.id, source.id, author)
         save_facts(session, knowledge["facts"], variables, agent.id, source.id, author)
         save_rules(session, knowledge["rules"], variables, agent.id, source.id, author, text)
         result = {
-            "domain_id": domain.id, "agent_id": agent.id, "source_id": source.id,
+            "domain_id": domain.id,
+            "agent_id": agent.id,
+            "source_id": source.id,
             "variable_ids": {code: variable.id for code, variable in variables.items()},
-            "facts_saved": len(knowledge["facts"]), "rules_saved": len(knowledge["rules"]),
+            "facts_saved": len(knowledge["facts"]),
+            "rules_saved": len(knowledge["rules"]),
             "unprocessed_fragments": unprocessed,
         }
     return result
@@ -106,8 +110,12 @@ def main():
     try:
         answer = args.answer_json.read_text(encoding="utf-8-sig") if args.answer_json else None
         result = import_instruction(
-            args.file, domain_id=args.domain_id, domain_name=args.domain_name,
-            agent_id=args.agent_id, agent_name=args.agent_name, json_answer=answer,
+            args.file,
+            domain_id=args.domain_id,
+            domain_name=args.domain_name,
+            agent_id=args.agent_id,
+            agent_name=args.agent_name,
+            json_answer=answer,
         )
     except (ValueError, KeyError, OSError, RequestException, SQLAlchemyError) as error:
         parser.exit(1, f"Ошибка импорта: {error}\n")

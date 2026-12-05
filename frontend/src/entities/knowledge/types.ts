@@ -106,6 +106,14 @@ export type ModelAnswer = {
   rules: Omit<Rule, "id" | "agent_id" | "source_id" | "author" | "priority">[];
   unprocessed_fragments?: { quote: string; reason: string }[];
 };
+export type ExtractionReport = {
+  attempts: number;
+  corrections: { path: string; from: string; to: string }[];
+};
+export type ExtractionResponse = {
+  answer: ModelAnswer;
+  processing?: ExtractionReport;
+};
 export type Example = {
   id: string;
   name: string;

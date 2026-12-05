@@ -6,6 +6,8 @@ import { Busy, EmptyState, ErrorMessage, ValueInput } from "../shared/ui";
 import type {
   Domain,
   Example,
+  ExtractionReport,
+  ExtractionResponse,
   ModelAnswer,
   Variable,
 } from "../entities/knowledge/types";
@@ -20,6 +22,7 @@ export function ImportPage() {
   const [filename, setFilename] = useState("");
   const [fileDate, setFileDate] = useState<string | null>(null);
   const [answer, setAnswer] = useState<ModelAnswer | null>(null);
+  const [processing, setProcessing] = useState<ExtractionReport | null>(null);
   const [providedAnswer, setProvidedAnswer] = useState<ModelAnswer | null>(
     null,
   );
@@ -90,21 +93,20 @@ export function ImportPage() {
     setBusy(true);
     setError("");
     setSuccess("");
+    setAnswer(null);
+    setProcessing(null);
     try {
-      const result = providedAnswer
-        ? (
-            await post<{ answer: ModelAnswer }>("/validate", {
-              text,
-              answer: providedAnswer,
-            })
-          ).answer
-        : (
-            await post<{ answer: ModelAnswer }>("/extract", {
-              text,
-              example_id: exampleId || null,
-              mode: modelMode,
-            })
-          ).answer;
+      const response = providedAnswer
+        ? await post<ExtractionResponse>("/validate", {
+            text,
+            answer: providedAnswer,
+          })
+        : await post<ExtractionResponse>("/extract", {
+            text,
+            example_id: exampleId || null,
+            mode: modelMode,
+          });
+      const result = response.answer;
       if (
         !Array.isArray(result.variables) ||
         !Array.isArray(result.facts) ||
@@ -112,6 +114,7 @@ export function ImportPage() {
       )
         throw new Error("В ответе нужны массивы variables, facts и rules");
       setAnswer(result);
+      setProcessing(response.processing ?? null);
       if (!domainName)
         setDomainName(
           result.metadata?.domain_name ?? filename.replace(/\.txt$/i, ""),
@@ -249,7 +252,7 @@ export function ImportPage() {
                   onClick={() => void extract()}
                 >
                   {busy ? (
-                    <Busy label="Обработка…" />
+                    <Busy label="Разбор и проверка ответа…" />
                   ) : (
                     <>
                       <Sparkles size={16} />
@@ -376,6 +379,27 @@ export function ImportPage() {
           </div>
           {answer && (
             <section className="preview-section">
+              {processing && processing.attempts > 1 && (
+                <p className="muted">
+                  Ответ прошёл дополнительный запрос к модели для исправления
+                  ошибок.
+                </p>
+              )}
+              {!!processing?.corrections.length && (
+                <details>
+                  <summary>
+                    Исправлены обозначения переменных:{" "}
+                    {processing.corrections.length}
+                  </summary>
+                  <ul>
+                    {processing.corrections.map((item) => (
+                      <li key={item.path}>
+                        <code>{item.from}</code> → <code>{item.to}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <div className="page-heading">
                 <h2>Проверьте извлечённые знания</h2>
                 <span className="tag">

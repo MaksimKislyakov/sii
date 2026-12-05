@@ -40,7 +40,7 @@ from src.models.rule_conditions_model import RuleConditionsModel
 from src.models.rules_model import RulesModel
 from src.models.sources_model import SourcesModel
 from src.models.variables_model import VariablesModel
-from src.processing_instruction import ProcessingAnswer, processing_instruction
+from src.processing_instruction import ProcessingAnswer
 from src.repository.knowledge_repository import (
     _assignment,
     get_or_create_agent,
@@ -51,9 +51,11 @@ from src.repository.variables_repository import save_variables
 from src.services.analysis import analyze_knowledge, value_key
 from src.services.examples import get_example, list_examples, mock_chat
 from src.services.export import export_csv_archive
+from src.services.extraction import extract_knowledge
 from src.services.inference import backward_inference, forward_inference
 from src.services.knowledge import knowledge_snapshot
 from src.services.merge_rules import merge_rules
+from src.services.normalization import normalize_references
 from src.services.validation import validate_answer
 
 app = FastAPI(title="Песочница экспертных систем", version="0.2.0")
@@ -149,9 +151,8 @@ def extract(body: ExtractionInput):
     if not body.text.strip():
         raise ValueError("Текст инструкции пуст")
     if body.mode == "local":
-        answer = processing_instruction(body.text)
-        validate_answer(answer, body.text)
-        return {"mode": "local", "answer": answer}
+        result = extract_knowledge(body.text)
+        return {"mode": "local", "answer": result.answer, "processing": result.report}
     if not body.example_id:
         raise ValueError(
             "Для своего файла загрузите JSON-ответ или запустите модель. Мок доступен для учебных примеров."
@@ -167,8 +168,12 @@ def extract(body: ExtractionInput):
 
 @app.post("/api/validate")
 def validate(body: ValidationInput):
-    validate_answer(body.answer, body.text)
-    return {"answer": body.answer}
+    prepared = normalize_references(body.answer)
+    validate_answer(prepared.answer, body.text)
+    return {
+        "answer": prepared.answer,
+        "processing": {"attempts": 0, "corrections": prepared.corrections},
+    }
 
 
 @app.post("/api/imports", status_code=201)
