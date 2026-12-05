@@ -376,6 +376,13 @@ def chat(domain_id: int, body: ChatInput):
         facts = extracted.get("facts")
         if not isinstance(facts, list):
             raise ValueError("Модель должна вернуть массив facts")
+        unrecognized = extracted.get("unrecognized", [])
+        if not isinstance(unrecognized, list) or not all(
+            isinstance(item, str) for item in unrecognized
+        ):
+            raise ValueError("Модель должна вернуть массив строк unrecognized")
+        if not facts and not unrecognized:
+            unrecognized = [body.message]
         overrides = dict(body.overrides)
         extracted_values = {}
         for fact in facts:
@@ -401,7 +408,7 @@ def chat(domain_id: int, body: ChatInput):
         return {
             **result,
             "extracted_facts": facts,
-            "unrecognized": extracted.get("unrecognized", []),
+            "unrecognized": unrecognized,
             "model_mode": body.model_mode,
         }
 
