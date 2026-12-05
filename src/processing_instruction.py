@@ -6,6 +6,39 @@ from src.core.config import MODEL_API_URL, MODEL_NAME, MODEL_TIMEOUT
 from src.data.system_promt import SYSTEM_PROMT
 
 
+def decode_model_answer(value: str | dict) -> dict:
+    """Accept a JSON object or one complete JSON block, never guessed substrings."""
+    if isinstance(value, str):
+        text = value.lstrip("\ufeff \t\r\n").rstrip()
+        lines = text.splitlines()
+        if (
+            len(lines) >= 3
+            and lines[0].strip().lower() in ("```json", "```")
+            and lines[-1].strip() == "```"
+        ):
+            text = "\n".join(lines[1:-1]).strip()
+        if not text:
+            raise json.JSONDecodeError(
+                "Модель вернула пустой ответ. Повторите запрос и проверьте журнал LM Studio",
+                text,
+                0,
+            )
+        try:
+            knowledge = json.loads(text)
+        except json.JSONDecodeError as error:
+            raise json.JSONDecodeError(
+                "Ответ модели не удалось прочитать как JSON. "
+                "Нужен один полный JSON-объект без пояснений; проверьте ответ в LM Studio",
+                error.doc,
+                error.pos,
+            ) from error
+    else:
+        knowledge = value
+    if not isinstance(knowledge, dict):
+        raise ValueError("Модель должна вернуть JSON-объект")
+    return knowledge
+
+
 class ProcessingAnswer:
     def __init__(
         self,
@@ -39,11 +72,22 @@ class ProcessingAnswer:
         }
         response = requests.post(self.api_url, json=payload, timeout=self.timeout)
         response.raise_for_status()
-        response_json = response.json()
         try:
-            answer = response_json["choices"][0]["message"]["content"]
+            response_json = response.json()
+        except ValueError as error:
+            raise ValueError(
+                "LM Studio вернул ответ не в формате JSON. Проверьте адрес API и журнал сервера"
+            ) from error
+        try:
+            choice = response_json["choices"][0]
+            answer = choice["message"]["content"]
         except (KeyError, IndexError, TypeError) as error:
             raise ValueError("В ответе сервера нет текста модели") from error
+        if choice.get("finish_reason") == "length":
+            raise ValueError(
+                "Ответ модели обрезан по лимиту токенов. Увеличьте лимит ответа в LM Studio "
+                "или сократите текст запроса"
+            )
         if not isinstance(answer, str):
             raise ValueError("Сервер должен вернуть текст ответа модели")
         return answer
@@ -54,10 +98,7 @@ class ProcessingAnswer:
 
     @json_answer.setter
     def json_answer(self, value: str | dict):
-        knowledge = json.loads(value) if isinstance(value, str) else value
-        if not isinstance(knowledge, dict):
-            raise ValueError("Модель должна вернуть JSON-объект")
-        self._json_answer = knowledge
+        self._json_answer = decode_model_answer(value)
 
 
 def processing_instruction(instruction_text: str, system_promt: str = SYSTEM_PROMT) -> dict:
