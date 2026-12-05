@@ -1,5 +1,7 @@
 """Read models as a portable knowledge snapshot shared by API and inference."""
 
+from datetime import timezone
+
 from sqlalchemy import select
 
 from src.models.agents_model import AgentsModel
@@ -33,12 +35,14 @@ def knowledge_snapshot(session, domain_id: int, agent_ids: list[int] | None = No
         )
     )
     codes = {variable.id: variable.code for variable in variables}
-    rules = list(
+    all_rules = list(
         session.scalars(
             select(RulesModel).where(RulesModel.agent_id.in_(selected)).order_by(RulesModel.id)
         )
     )
-    rule_ids = [rule.id for rule in rules]
+    rules = [rule for rule in all_rules if rule.archived_at is None]
+    archived_rules = [rule for rule in all_rules if rule.archived_at is not None]
+    rule_ids = [rule.id for rule in all_rules]
     conditions = list(
         session.scalars(
             select(RuleConditionsModel)
@@ -60,6 +64,25 @@ def knowledge_snapshot(session, domain_id: int, agent_ids: list[int] | None = No
             for item in items
             if item.rule_id == rule_id
         ]
+
+    def serialize_rule(r):
+        return {
+            "id": r.id,
+            "agent_id": r.agent_id,
+            "source_id": r.source_id,
+            "quote": r.quote,
+            "priority": r.priority,
+            "author": r.author,
+            "archived_at": r.archived_at.replace(tzinfo=timezone.utc).isoformat()
+            if r.archived_at
+            else None,
+            "superseded_by_id": r.superseded_by_id,
+            "conditions": {
+                "operator": r.condition_operator,
+                "items": assignments(conditions, r.id),
+            },
+            "conclusions": assignments(conclusions, r.id),
+        }
 
     return {
         "domain": {
@@ -112,20 +135,6 @@ def knowledge_snapshot(session, domain_id: int, agent_ids: list[int] | None = No
                 select(FactsModel).where(FactsModel.agent_id.in_(selected)).order_by(FactsModel.id)
             )
         ],
-        "rules": [
-            {
-                "id": r.id,
-                "agent_id": r.agent_id,
-                "source_id": r.source_id,
-                "quote": r.quote,
-                "priority": r.priority,
-                "author": r.author,
-                "conditions": {
-                    "operator": r.condition_operator,
-                    "items": assignments(conditions, r.id),
-                },
-                "conclusions": assignments(conclusions, r.id),
-            }
-            for r in rules
-        ],
+        "rules": [serialize_rule(r) for r in rules],
+        "archived_rules": [serialize_rule(r) for r in archived_rules],
     }

@@ -19,6 +19,8 @@ export type Fact = Assignment & {
   author: string | null;
 };
 export type Rule = {
+  archived_at?: string | null;
+  superseded_by_id?: number | null;
   id: number;
   agent_id: number;
   source_id: number | null;
@@ -42,6 +44,7 @@ export type Knowledge = {
   variables: Variable[];
   facts: Fact[];
   rules: Rule[];
+  archived_rules: Rule[];
 };
 export type Finding = {
   kind: string;

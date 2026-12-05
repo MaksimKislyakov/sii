@@ -22,6 +22,7 @@ export function KnowledgePage() {
   const { domainId, knowledge, refresh, loading } = useApp();
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("all");
+  const [view, setView] = useState<"active" | "archive">("active");
   const [agent, setAgent] = useState("");
   const [variableFilter, setVariableFilter] = useState("");
   const [usage, setUsage] = useState("any");
@@ -50,7 +51,10 @@ export function KnowledgePage() {
       </section>
     );
   const rows: Row[] = [
-    ...knowledge.rules.map((rule) => ({
+    ...(view === "archive"
+      ? (knowledge.archived_rules ?? [])
+      : knowledge.rules
+    ).map((rule) => ({
       key: `r${rule.id}`,
       id: rule.id,
       kind: "rules" as const,
@@ -61,7 +65,7 @@ export function KnowledgePage() {
       agent_id: rule.agent_id,
       record: rule,
     })),
-    ...knowledge.facts.map((fact) => ({
+    ...(view === "archive" ? [] : knowledge.facts).map((fact) => ({
       key: `f${fact.id}`,
       id: fact.id,
       kind: "facts" as const,
@@ -72,7 +76,7 @@ export function KnowledgePage() {
       agent_id: fact.agent_id,
       record: fact,
     })),
-    ...knowledge.variables.map((variable) => ({
+    ...(view === "archive" ? [] : knowledge.variables).map((variable) => ({
       key: `v${variable.id}`,
       id: variable.id,
       kind: "variables" as const,
@@ -148,6 +152,17 @@ export function KnowledgePage() {
         </a>
       </div>
       <div className="toolbar">
+        <select
+          aria-label="Состояние правил"
+          value={view}
+          onChange={(event) => {
+            setView(event.target.value as "active" | "archive");
+            setKind("all");
+          }}
+        >
+          <option value="active">Активные записи</option>
+          <option value="archive">Архив правил</option>
+        </select>
         <label className="search-field">
           <Search size={19} />
           <input
@@ -226,6 +241,12 @@ export function KnowledgePage() {
           Правило
         </button>
       </div>
+      {view === "archive" && (
+        <p className="muted">
+          Архивные правила сохраняются для истории и не участвуют в выводе и
+          проверке конфликтов.
+        </p>
+      )}
       <ErrorMessage message={error} />
       <div className="table-scroll">
         <table>
@@ -250,6 +271,15 @@ export function KnowledgePage() {
                   <div className="table-content" title={row.text}>
                     {row.text}
                   </div>
+                  {row.kind === "rules" && (row.record as Rule).archived_at && (
+                    <small className="archive-note">
+                      В архиве · заменено правилом №
+                      {(row.record as Rule).superseded_by_id} ·{" "}
+                      {new Date(
+                        (row.record as Rule).archived_at!,
+                      ).toLocaleString("ru")}
+                    </small>
+                  )}
                   {row.agent_id && (
                     <small>
                       {
@@ -276,30 +306,33 @@ export function KnowledgePage() {
                   )}
                 </td>
                 <td>
-                  {row.kind !== "variables" && (
-                    <details className="row-menu">
-                      <summary aria-label="Действия">
-                        <MoreVertical size={18} />
-                      </summary>
-                      <div>
-                        <button
-                          onClick={() =>
-                            row.kind === "rules"
-                              ? setEditing(row.record as Rule)
-                              : setFactEdit(row.record as Fact)
-                          }
-                        >
-                          Редактировать
-                        </button>
-                        <button
-                          className="danger-text"
-                          onClick={() => setDeleting(row)}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </details>
-                  )}
+                  {row.kind !== "variables" &&
+                    !(
+                      row.kind === "rules" && (row.record as Rule).archived_at
+                    ) && (
+                      <details className="row-menu">
+                        <summary aria-label="Действия">
+                          <MoreVertical size={18} />
+                        </summary>
+                        <div>
+                          <button
+                            onClick={() =>
+                              row.kind === "rules"
+                                ? setEditing(row.record as Rule)
+                                : setFactEdit(row.record as Fact)
+                            }
+                          >
+                            Редактировать
+                          </button>
+                          <button
+                            className="danger-text"
+                            onClick={() => setDeleting(row)}
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      </details>
+                    )}
                 </td>
               </tr>
             ))}
@@ -308,7 +341,9 @@ export function KnowledgePage() {
       </div>
       {!rows.length && (
         <EmptyState>
-          Записи не найдены. Загрузите инструкцию или измените фильтры.
+          {view === "archive"
+            ? "Архивных правил не найдено. Они появятся после объединения."
+            : "Записи не найдены. Загрузите инструкцию или измените фильтры."}
         </EmptyState>
       )}
       <p className="table-caption">Записей: {rows.length}</p>

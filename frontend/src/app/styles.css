@@ -1514,3 +1514,8 @@ th:nth-child(6) {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.archive-note {
+  display: block;
+  color: #947a54;
+  padding: 3px 0;
+}

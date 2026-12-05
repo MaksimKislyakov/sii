@@ -14,9 +14,11 @@ def get_or_create_agent(session: Session, domain_id: int, name: str) -> AgentsMo
     name = name.strip()
     if not name:
         raise ValueError("Имя агента пустое")
-    agent = session.scalar(select(AgentsModel).where(
-        AgentsModel.domain_id == domain_id, AgentsModel.name == name
-    ).order_by(AgentsModel.id))
+    agent = session.scalar(
+        select(AgentsModel)
+        .where(AgentsModel.domain_id == domain_id, AgentsModel.name == name)
+        .order_by(AgentsModel.id)
+    )
     if agent is None:
         agent = AgentsModel(domain_id=domain_id, name=name)
         session.add(agent)
@@ -43,15 +45,21 @@ def save_facts(session, items, variables, agent_id, source_id, author):
     for item in items:
         variable_id, value = _assignment(item, variables)
         observed_at = item.get("observed_at")
-        session.add(FactsModel(
-            agent_id=agent_id, source_id=source_id, variable_id=variable_id,
-            value=value, context_key=item.get("context_key"),
-            observed_at=datetime.fromisoformat(observed_at) if observed_at else None,
-            author=item.get("author", author),
-        ))
+        session.add(
+            FactsModel(
+                agent_id=agent_id,
+                source_id=source_id,
+                variable_id=variable_id,
+                value=value,
+                context_key=item.get("context_key"),
+                observed_at=datetime.fromisoformat(observed_at) if observed_at else None,
+                author=item.get("author", author),
+            )
+        )
 
 
 def save_rules(session, items, variables, agent_id, source_id, author, instruction_text):
+    saved = []
     for item in items:
         conditions, conclusions = item["conditions"], item["conclusions"]
         operator, quote = conditions["operator"], item["quote"]
@@ -67,12 +75,16 @@ def save_rules(session, items, variables, agent_id, source_id, author, instructi
         if type(priority) is not int:
             raise ValueError("Приоритет правила должен быть целым числом")
         rule = RulesModel(
-            agent_id=agent_id, source_id=source_id, quote=quote,
-            condition_operator=operator, priority=priority,
+            agent_id=agent_id,
+            source_id=source_id,
+            quote=quote,
+            condition_operator=operator,
+            priority=priority,
             author=item.get("author", author),
         )
         session.add(rule)
         session.flush()
+        saved.append(rule)
         for model, assignments in (
             (RuleConditionsModel, conditions["items"]),
             (RuleConclusionsModel, conclusions),
@@ -80,3 +92,5 @@ def save_rules(session, items, variables, agent_id, source_id, author, instructi
             for assignment in assignments:
                 variable_id, value = _assignment(assignment, variables)
                 session.add(model(rule_id=rule.id, variable_id=variable_id, value=value))
+
+    return saved

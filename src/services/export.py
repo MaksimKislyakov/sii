@@ -9,8 +9,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 def export_csv_archive(snapshot):
     output = io.BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name in ("agents", "sources", "variables", "facts", "rules"):
-            items = snapshot[name]
+        for name in ("agents", "sources", "variables", "facts", "rules", "archived_rules"):
+            items = snapshot.get(name, [])
             fields = list(dict.fromkeys(key for item in items for key in item))
             if not fields:
                 fields = ["id"]

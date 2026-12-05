@@ -21,6 +21,7 @@ from src.api.schemas import (
     FactInput,
     ImportInput,
     InferenceInput,
+    MergeRulesInput,
     NamedInput,
     RuleInput,
     ValidationInput,
@@ -52,6 +53,7 @@ from src.services.examples import get_example, list_examples, mock_chat
 from src.services.export import export_csv_archive
 from src.services.inference import backward_inference, forward_inference
 from src.services.knowledge import knowledge_snapshot
+from src.services.merge_rules import merge_rules
 from src.services.validation import validate_answer
 
 app = FastAPI(title="Песочница экспертных систем", version="0.2.0")
@@ -265,12 +267,25 @@ def create_rule(domain_id: int, body: RuleInput):
     return {"saved": True}
 
 
+@app.post("/api/domains/{domain_id}/rules/merge", status_code=201)
+def merge_rule_records(domain_id: int, body: MergeRulesInput):
+    with SessionFactory.begin() as session:
+        return merge_rules(
+            session,
+            domain_id,
+            body.source_rule_ids,
+            body.model_dump(exclude={"source_rule_ids"}),
+        )
+
+
 @app.put("/api/domains/{domain_id}/rules/{rule_id}")
 def update_rule(domain_id: int, rule_id: int, body: RuleInput):
     with SessionFactory.begin() as session:
         rule = session.get(RulesModel, rule_id)
         if rule is None:
             raise ValueError("Правило не найдено")
+        if rule.archived_at is not None:
+            raise ValueError("Архивное правило нельзя редактировать")
         _agent(session, rule.agent_id, domain_id)
         _agent(session, body.agent_id, domain_id)
         source = session.get(SourcesModel, rule.source_id) if rule.source_id else None
@@ -308,6 +323,8 @@ def delete_record(domain_id: int, kind: str, record_id: int):
         if row is None:
             raise ValueError("Запись не найдена")
         _agent(session, row.agent_id, domain_id)
+        if kind == "rules" and row.archived_at is not None:
+            raise ValueError("Архивное правило сохраняется для истории и не удаляется")
         if kind == "rules":
             for model in (RuleConditionsModel, RuleConclusionsModel):
                 session.execute(delete(model).where(model.rule_id == record_id))

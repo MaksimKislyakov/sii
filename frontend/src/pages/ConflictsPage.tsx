@@ -22,10 +22,12 @@ export function ConflictsPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Rule | null>(null);
-  const [merging, setMerging] = useState<Rule | null>(null);
+  const [merging, setMerging] = useState<Rule[] | null>(null);
   const [filter, setFilter] = useState("all");
   useEffect(() => {
     setSelected([]);
+    setMerging(null);
+    setEditing(null);
   }, [domainId]);
   useEffect(() => {
     let cancelled = false;
@@ -60,12 +62,14 @@ export function ConflictsPage() {
     setBusy(true);
     setError("");
     try {
-      const { id, source_id, ...body } = preferred;
-      void source_id;
-      await api(`/domains/${domainId}/rules/${id}`, {
+      await api(`/domains/${domainId}/rules/${preferred.id}`, {
         method: "PUT",
         body: JSON.stringify({
-          ...body,
+          agent_id: preferred.agent_id,
+          conditions: preferred.conditions,
+          conclusions: preferred.conclusions,
+          quote: preferred.quote,
+          author: preferred.author,
           priority: Math.max(preferred.priority, other.priority) + 1,
         }),
       });
@@ -185,13 +189,13 @@ export function ConflictsPage() {
                 </button>
                 <button
                   className="merge-button"
-                  onClick={() => setMerging(rules[0])}
+                  onClick={() => setMerging(rules)}
                 >
                   Объединить вручную
                 </button>
                 <small>
-                  Оба правила сохраняются. Противоречие остаётся видимым для
-                  проверки.
+                  Приоритет сохраняет оба правила активными. Объединение заменит
+                  их одним итоговым, а исходные отправит в архив.
                 </small>
               </div>
             )}
@@ -200,7 +204,7 @@ export function ConflictsPage() {
       })}
       {merging && (
         <RuleEditor
-          createFrom={merging}
+          mergeRules={merging}
           domainId={domainId}
           agents={knowledge.agents}
           variables={knowledge.variables}

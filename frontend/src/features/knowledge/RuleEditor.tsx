@@ -92,7 +92,7 @@ export function AssignmentEditor({
 
 export function RuleEditor({
   rule,
-  createFrom,
+  mergeRules,
   domainId,
   agents,
   variables,
@@ -100,14 +100,14 @@ export function RuleEditor({
   onSaved,
 }: {
   rule?: Rule;
-  createFrom?: Rule;
+  mergeRules?: Rule[];
   domainId: number;
   agents: Agent[];
   variables: Variable[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const initial = rule ?? createFrom;
+  const initial = rule ?? mergeRules?.[0];
   const [agentId, setAgentId] = useState(
     initial?.agent_id ?? agents[0]?.id ?? 0,
   );
@@ -137,7 +137,12 @@ export function RuleEditor({
       author: author || null,
     };
     try {
-      if (rule)
+      if (mergeRules) {
+        await post(`/domains/${domainId}/rules/merge`, {
+          ...body,
+          source_rule_ids: mergeRules.map((source) => source.id),
+        });
+      } else if (rule)
         await api(`/domains/${domainId}/rules/${rule.id}`, {
           method: "PUT",
           body: JSON.stringify(body),
@@ -153,7 +158,13 @@ export function RuleEditor({
   }
   return (
     <Modal
-      title={rule ? `Редактирование правила №${rule.id}` : "Новое правило"}
+      title={
+        mergeRules
+          ? "Объединение правил"
+          : rule
+            ? `Редактирование правила №${rule.id}`
+            : "Новое правило"
+      }
       onClose={onClose}
     >
       <form
@@ -163,6 +174,20 @@ export function RuleEditor({
           void save();
         }}
       >
+        {mergeRules && (
+          <div className="warning-message">
+            <p>
+              Проверьте итоговые условия и заключения. После сохранения будет
+              активно только новое правило, а выбранные исходные перейдут в
+              архив.
+            </p>
+            {mergeRules.map((source) => (
+              <p key={source.id}>
+                <b>Правило №{source.id}:</b> {source.quote}
+              </p>
+            ))}
+          </div>
+        )}
         <div className="form-columns">
           <label>
             Специалист
@@ -237,7 +262,11 @@ export function RuleEditor({
             !quote.trim()
           }
         >
-          {busy ? "Сохранение…" : "Сохранить правило"}
+          {busy
+            ? "Сохранение…"
+            : mergeRules
+              ? "Сохранить объединённое правило"
+              : "Сохранить правило"}
         </button>
       </form>
     </Modal>

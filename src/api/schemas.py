@@ -50,6 +50,10 @@ class RuleInput(StrictInput):
     author: str | None = None
 
 
+class MergeRulesInput(RuleInput):
+    source_rule_ids: list[int] = Field(min_length=2, max_length=100)
+
+
 class VariableInput(StrictInput):
     code: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     name: str = Field(min_length=1)
