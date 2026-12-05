@@ -79,22 +79,34 @@ export function ChatPage() {
           ),
         ),
       ];
-      const response = derived.length
-        ? derived
-            .map(
-              (code) =>
-                `${variableName(code, result.variables)}: ${displayValue(result.memory[code])}`,
-            )
-            .join("\n")
-        : result.unrecognized?.length
-          ? modelMode === "mock"
-            ? "Не удалось уверенно выделить факты. В учебном режиме используйте подготовленные фразы или ответьте на вопрос ниже."
-            : "Не удалось сопоставить описание с переменными выбранной базы знаний. Уточните симптомы или ответьте на вопрос ниже. Администратор может добавить недостающие знания."
-          : "Пока недостаточно данных для рекомендации.";
+      const conclusionsText = derived
+        .map(
+          (code) =>
+            `${variableName(code, result.variables)}: ${displayValue(result.memory[code])}`,
+        )
+        .join("\n");
+      const conflictText = result.conflicts
+        .map((conflict) => {
+          const rules = conflict.rule_ids?.length
+            ? `Правила ${conflict.rule_ids.map((id) => `№${id}`).join(", ")}: `
+            : "";
+          return `${rules}${variableName(conflict.variable, result.variables)}. ${conflict.explanation}`;
+        })
+        .join("\n");
+      const response = result.conflicts.length
+        ? `Обнаружено противоречие, которое мешает получить однозначную рекомендацию.\n${conflictText}\nАдминистратору нужно проверить конфликтующие записи и приоритеты правил.${conclusionsText ? `\n\nНезависимые результаты:\n${conclusionsText}` : ""}`
+        : conclusionsText ||
+          (result.unrecognized?.length
+            ? modelMode === "mock"
+              ? "Не удалось уверенно выделить факты. В учебном режиме используйте подготовленные фразы или ответьте на вопрос ниже."
+              : "Не удалось сопоставить описание с переменными выбранной базы знаний. Уточните симптомы или ответьте на вопрос ниже. Администратор может добавить недостающие знания."
+            : "Пока недостаточно данных для рекомендации.");
+      const messageId = Date.now() + 1;
       setMessages((previous) => [
         ...previous,
-        { id: Date.now() + 1, text: response, user: false, result },
+        { id: messageId, text: response, user: false, result },
       ]);
+      if (result.conflicts.length) setExpanded(messageId);
       const missing = knowledge!.rules
         .flatMap((rule) => rule.conditions.items)
         .find(
@@ -103,7 +115,7 @@ export function ChatPage() {
             knowledge!.variables.find((v) => v.code === item.variable)?.type ===
               "boolean",
         );
-      setPending(missing?.variable ?? null);
+      setPending(result.conflicts.length ? null : (missing?.variable ?? null));
     } catch (error) {
       setError((error as Error).message);
     } finally {
