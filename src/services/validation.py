@@ -29,26 +29,29 @@ def validate_answer(answer, text):
         variables[code] = kind
         _author(item)
 
-    def assignment(item):
+    def assignment(item, path):
         if (
             not isinstance(item, dict)
             or not isinstance(item.get("variable"), str)
             or "value" not in item
         ):
-            raise ValueError("Присваивание должно содержать variable и value")
+            raise ValueError(
+                f"Неверная запись {path}: ожидается объект с полями variable (строка) и value. "
+                "Повторите разбор или исправьте JSON-ответ"
+            )
         code, value = item["variable"], item["value"]
         if code not in variables:
-            raise ValueError(f"Не объявлена переменная: {code}")
+            raise ValueError(f"{path}: Не объявлена переменная: {code}")
         valid = {
             "boolean": type(value) is bool,
             "number": type(value) in (int, float) and (type(value) is int or math.isfinite(value)),
             "string": isinstance(value, str),
         }
         if not valid[variables[code]]:
-            raise ValueError(f"Значение {code} не соответствует типу {variables[code]}")
+            raise ValueError(f"{path}: Значение {code} не соответствует типу {variables[code]}")
 
-    for fact in answer["facts"]:
-        assignment(fact)
+    for index, fact in enumerate(answer["facts"]):
+        assignment(fact, f"facts[{index}]")
         _author(fact)
         if fact.get("context_key") is not None and not isinstance(fact["context_key"], str):
             raise ValueError("context_key должен быть строкой или null")
@@ -56,7 +59,7 @@ def validate_answer(answer, text):
             if not isinstance(fact["observed_at"], str):
                 raise ValueError("observed_at должен быть строкой ISO 8601")
             datetime.fromisoformat(fact["observed_at"])
-    for rule in answer["rules"]:
+    for index, rule in enumerate(answer["rules"]):
         if not isinstance(rule, dict):
             raise ValueError("Правило должно быть объектом")
         _author(rule)
@@ -66,11 +69,14 @@ def validate_answer(answer, text):
             "or",
         ):
             raise ValueError("У правила нужны conditions и operator and/or")
-        for items in (conditions.get("items"), conclusions):
+        for field, items in (
+            ("conditions.items", conditions.get("items")),
+            ("conclusions", conclusions),
+        ):
             if not isinstance(items, list) or not items:
                 raise ValueError("Условия и заключения должны быть непустыми массивами")
-            for item in items:
-                assignment(item)
+            for item_index, item in enumerate(items):
+                assignment(item, f"rules[{index}].{field}[{item_index}]")
         quote = rule.get("quote")
         if not isinstance(quote, str) or not quote or quote not in text:
             raise ValueError("Цитата правила отсутствует в исходном тексте")

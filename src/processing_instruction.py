@@ -3,6 +3,7 @@ import json
 import requests
 
 from src.core.config import MODEL_API_URL, MODEL_NAME, MODEL_TIMEOUT
+from src.data.knowledge_schema import KNOWLEDGE_RESPONSE_FORMAT
 from src.data.system_promt import SYSTEM_PROMT
 
 
@@ -49,12 +50,14 @@ class ProcessingAnswer:
         model_name: str = MODEL_NAME,
         api_url: str = MODEL_API_URL,
         timeout: float = MODEL_TIMEOUT,
+        response_format: dict | None = None,
     ):
         self.instruction_text = instruction_text
         self.system_promt = system_promt
         self.model_name = model_name
         self.api_url = api_url
         self.timeout = timeout
+        self.response_format = response_format
         if json_answer is None:
             json_answer = self.processing_instruction()
         self.json_answer = json_answer
@@ -70,6 +73,8 @@ class ProcessingAnswer:
             ],
             "temperature": 0,
         }
+        if self.response_format is not None:
+            payload["response_format"] = self.response_format
         response = requests.post(self.api_url, json=payload, timeout=self.timeout)
         response.raise_for_status()
         try:
@@ -104,5 +109,7 @@ class ProcessingAnswer:
 def processing_instruction(instruction_text: str, system_promt: str = SYSTEM_PROMT) -> dict:
     """Удобный вызов обработчика без явного создания объекта."""
     return ProcessingAnswer(
-        instruction_text=instruction_text, system_promt=system_promt
+        instruction_text=instruction_text,
+        system_promt=system_promt,
+        response_format=KNOWLEDGE_RESPONSE_FORMAT,
     ).json_answer
